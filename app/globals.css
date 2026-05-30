@@ -1,0 +1,379 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #18201d;
+  --muted: #5d6763;
+  --paper: #fbfaf7;
+  --paper-2: #f0eee8;
+  --line: #d8d2c5;
+  --line-strong: #b8ae9c;
+  --sage: #476b58;
+  --sage-2: #dce8df;
+  --rust: #a4432d;
+  --rust-2: #f1d9d1;
+  --blue: #284f79;
+  --blue-2: #d9e7f4;
+  --gold: #8b6a2c;
+  --gold-2: #f3e5bd;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    linear-gradient(90deg, rgba(24, 32, 29, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(0deg, rgba(24, 32, 29, 0.04) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.challenge-clock {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(75, 48, 26, 0.42);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 244, 213, 0.58), transparent 28%),
+    repeating-linear-gradient(104deg, rgba(95, 52, 25, 0.12) 0 7px, rgba(255, 246, 219, 0.08) 7px 13px),
+    linear-gradient(135deg, #7d4f2b 0%, #c58d55 42%, #6f4125 100%);
+  box-shadow:
+    0 18px 35px rgba(64, 45, 25, 0.19),
+    inset 0 1px 0 rgba(255, 244, 214, 0.62),
+    inset 0 -18px 35px rgba(55, 28, 15, 0.18);
+  color: #fff9e9;
+}
+
+.challenge-clock::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 248, 226, 0.24);
+  pointer-events: none;
+}
+
+.challenge-clock--dock {
+  padding: 20px;
+}
+
+.challenge-clock--wedge {
+  border-radius: 0 0 8px 8px;
+  padding: 9px 11px 10px;
+}
+
+.challenge-clock__bells {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.challenge-clock__bells span {
+  position: absolute;
+  top: -15px;
+  width: 60px;
+  height: 36px;
+  border: 2px solid rgba(255, 248, 226, 0.42);
+  border-radius: 60px 60px 12px 12px;
+  background: linear-gradient(180deg, #314239, #17221d);
+}
+
+.challenge-clock__bells span:first-child {
+  left: 22px;
+  transform: rotate(-11deg);
+}
+
+.challenge-clock__bells span:last-child {
+  right: 22px;
+  transform: rotate(11deg);
+}
+
+.challenge-clock--wedge .challenge-clock__bells {
+  display: none;
+}
+
+.challenge-clock__topline {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+  color: rgba(255, 249, 233, 0.82);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.challenge-clock__topline span:last-child {
+  border: 1px solid rgba(255, 249, 233, 0.34);
+  border-radius: 999px;
+  padding: 5px 8px;
+  background: rgba(22, 32, 28, 0.25);
+  letter-spacing: 0.08em;
+}
+
+.challenge-clock__body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.challenge-clock__face {
+  position: relative;
+  width: 112px;
+  aspect-ratio: 1;
+  border: 6px solid #19231f;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 50%, #fff8df 0 6px, transparent 7px),
+    radial-gradient(circle at 50% 50%, #f9efd0 0 52%, #e2c58f 53% 100%);
+  box-shadow:
+    0 8px 18px rgba(29, 20, 12, 0.28),
+    inset 0 0 0 3px rgba(255, 255, 255, 0.42),
+    inset 0 -10px 18px rgba(115, 76, 32, 0.16);
+}
+
+.challenge-clock__tick {
+  position: absolute;
+  background: #17221d;
+  border-radius: 999px;
+}
+
+.challenge-clock__tick--top,
+.challenge-clock__tick--bottom {
+  left: 50%;
+  width: 4px;
+  height: 12px;
+  transform: translateX(-50%);
+}
+
+.challenge-clock__tick--top {
+  top: 10px;
+}
+
+.challenge-clock__tick--bottom {
+  bottom: 10px;
+}
+
+.challenge-clock__tick--right,
+.challenge-clock__tick--left {
+  top: 50%;
+  width: 12px;
+  height: 4px;
+  transform: translateY(-50%);
+}
+
+.challenge-clock__tick--right {
+  right: 10px;
+}
+
+.challenge-clock__tick--left {
+  left: 10px;
+}
+
+.challenge-clock__hand {
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 50%;
+  width: 4px;
+  border-radius: 999px;
+  transform-origin: 50% 100%;
+  transition: transform 260ms ease;
+}
+
+.challenge-clock__hand--slow {
+  height: 34px;
+  background: #1a2520;
+}
+
+.challenge-clock__hand--fast {
+  height: 43px;
+  background: var(--rust);
+}
+
+.challenge-clock__pin {
+  position: absolute;
+  inset: calc(50% - 6px);
+  border-radius: 999px;
+  background: #19231f;
+  box-shadow: 0 0 0 3px rgba(164, 67, 45, 0.28);
+}
+
+.challenge-clock__copy {
+  min-width: 0;
+}
+
+.challenge-clock__digits {
+  width: fit-content;
+  min-width: 132px;
+  border: 2px solid rgba(16, 25, 21, 0.85);
+  border-radius: 6px;
+  padding: 7px 10px 6px;
+  background:
+    linear-gradient(180deg, rgba(11, 18, 15, 0.94), rgba(29, 41, 35, 0.96)),
+    #111a16;
+  color: #f8ead0;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 9px rgba(243, 229, 189, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.challenge-clock h2 {
+  margin: 12px 0 0;
+  color: #fff8e4;
+  font-size: 20px;
+  line-height: 1.16;
+}
+
+.challenge-clock p {
+  margin: 9px 0 0;
+  color: rgba(255, 249, 233, 0.78);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.challenge-clock__controls {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.challenge-clock__button {
+  min-height: 38px;
+  border: 1px solid rgba(255, 249, 233, 0.32);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  transition: transform 140ms ease, background 140ms ease, opacity 140ms ease;
+}
+
+.challenge-clock__button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.challenge-clock__button:disabled {
+  opacity: 0.45;
+}
+
+.challenge-clock__button--primary {
+  background: #fff3cc;
+  color: #18201d;
+}
+
+.challenge-clock__button--snooze {
+  background: rgba(18, 29, 24, 0.52);
+  color: #fff8e4;
+}
+
+.challenge-clock__button--undo {
+  background: rgba(255, 249, 233, 0.14);
+  color: #fff8e4;
+}
+
+.challenge-clock__snoozes {
+  color: rgba(255, 249, 233, 0.76);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.challenge-clock--complete .challenge-clock__digits {
+  min-width: 145px;
+  color: #dce8df;
+}
+
+.challenge-clock--expired .challenge-clock__digits {
+  color: #ffd9cf;
+}
+
+.challenge-clock--wedge .challenge-clock__topline {
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+
+.challenge-clock--wedge .challenge-clock__body {
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 9px;
+}
+
+.challenge-clock--wedge .challenge-clock__face {
+  width: 42px;
+  border-width: 3px;
+}
+
+.challenge-clock--wedge .challenge-clock__tick {
+  display: none;
+}
+
+.challenge-clock--wedge .challenge-clock__hand--slow {
+  height: 12px;
+}
+
+.challenge-clock--wedge .challenge-clock__hand--fast {
+  height: 16px;
+}
+
+.challenge-clock--wedge .challenge-clock__pin {
+  inset: calc(50% - 3px);
+}
+
+.challenge-clock--wedge .challenge-clock__digits {
+  min-width: 76px;
+  padding: 4px 7px 3px;
+  font-size: 22px;
+}
+
+.challenge-clock--wedge h2 {
+  display: none;
+}
+
+.challenge-clock--wedge p {
+  display: none;
+}
+
+.challenge-clock--wedge .challenge-clock__controls {
+  margin-top: 8px;
+}
+
+.challenge-clock--wedge .challenge-clock__button {
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.challenge-clock--wedge .challenge-clock__snoozes {
+  display: none;
+}
