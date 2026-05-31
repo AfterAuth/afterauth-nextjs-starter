@@ -111,6 +111,8 @@ export function FounderOSResearchApp() {
       receipt,
     });
   }, [configResult, receipt, serverSetupStatus]);
+  const guidedSetupHref = useMemo(() => dashboardSetupHref(), []);
+  const focusedSetup = setupStatus && !["ready_for_proof", "decision_only", "complete"].includes(setupStatus.state);
 
   async function runAction(action: ProtectedWorkDefinition) {
     setPending(action.key);
@@ -211,6 +213,16 @@ export function FounderOSResearchApp() {
     setMessage("This starter only wires the phone and GitHub mock milestones.");
   }
 
+  if (focusedSetup) {
+    return (
+      <FirstRunSetupScreen
+        status={setupStatus}
+        guidedSetupHref={guidedSetupHref}
+        configMessage={configMessage}
+      />
+    );
+  }
+
   return (
     <main className="mx-auto grid min-h-screen w-full max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1fr_390px] lg:px-8">
       <nav className="sticky top-0 z-30 col-span-full -mx-4 -mt-5 mb-0 flex h-11 items-center gap-2.5 border-b border-[var(--line-strong)] bg-[var(--ink)] px-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -229,6 +241,13 @@ export function FounderOSResearchApp() {
         />
       </div>
       <section className="space-y-6">
+        {setupStatus?.state === "complete" ? (
+          <ReadyConfirmation status={setupStatus} />
+        ) : setupStatus?.state === "decision_only" ? (
+          <ProofNudge status={setupStatus} />
+        ) : (
+          <ReadyForProofBanner status={setupStatus} guidedSetupHref={guidedSetupHref} />
+        )}
         <AfterAuthManagedAccess
           config={annotationConfig}
           receipt={receipt?.action === "research_annotation_api" ? receipt : null}
@@ -270,6 +289,104 @@ export function FounderOSResearchApp() {
 }
 
 const DEFAULT_MESSAGE = "Run a protected action to create the first receipt.";
+
+function FirstRunSetupScreen({
+  status,
+  guidedSetupHref,
+  configMessage,
+}: {
+  status: SetupStatus;
+  guidedSetupHref: string;
+  configMessage: string;
+}) {
+  return (
+    <main className="mx-auto grid min-h-screen w-full max-w-5xl gap-5 px-4 py-5 sm:px-6 lg:px-8">
+      <nav className="sticky top-0 z-30 -mx-4 -mt-5 flex h-11 items-center gap-2.5 border-b border-[var(--line-strong)] bg-[var(--ink)] px-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sage)]">AfterAuth</span>
+        <span className="text-[10px] text-[var(--muted)]">/</span>
+        <span className="text-[13px] font-medium text-[var(--paper)]">FounderOS Research setup</span>
+      </nav>
+
+      <section className="rounded-md border border-[var(--line)] bg-[var(--paper)] p-5 sm:p-7">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--rust)]">Guided setup</div>
+        <h1 className="mt-2 max-w-3xl text-[30px] font-semibold leading-tight text-[var(--ink)]">Connect this starter to an AfterAuth Application</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--muted)]">
+          The dashboard owns Applications, runtime keys, and FounderOS sample config. This starter only detects non-secret readiness and runs the first protected action once setup is ready.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <a href={guidedSetupHref} className="inline-flex min-h-10 items-center justify-center rounded-sm bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--paper)] no-underline">
+            {status.nextAction.label}
+          </a>
+          {status.nextAction.kind === "install_founderos_config" ? (
+            <a href={guidedSetupHref} className="inline-flex min-h-10 items-center justify-center rounded-sm border border-[var(--line-strong)] bg-[var(--paper-2)] px-4 text-[13px] font-semibold text-[var(--ink)] no-underline">
+              Open FounderOS install step
+            </a>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <SetupChecklist status={status} />
+        <section className="rounded-md border border-[var(--line)] bg-[var(--paper)] p-5">
+          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--blue)]">Current blocker</div>
+          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{status.summary}</p>
+          <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{configMessage}</p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function ReadyForProofBanner({
+  status,
+  guidedSetupHref,
+}: {
+  status: SetupStatus | null;
+  guidedSetupHref: string;
+}) {
+  if (!status || status.state !== "ready_for_proof") return null;
+  return (
+    <section className="rounded-md border border-[var(--sage)] bg-[var(--sage-2)] p-5">
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sage)]">Ready for proof</div>
+      <h1 className="mt-2 text-[24px] font-semibold leading-tight text-[var(--ink)]">Run one FounderOS sample action</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{status.summary}</p>
+      <a href={guidedSetupHref} className="mt-4 inline-flex min-h-9 items-center rounded-sm border border-[var(--line-strong)] bg-[var(--paper)] px-3 text-[13px] font-semibold text-[var(--ink)] no-underline">
+        Reopen dashboard setup
+      </a>
+    </section>
+  );
+}
+
+function ProofNudge({ status }: { status: SetupStatus }) {
+  return (
+    <section className="rounded-md border border-[var(--blue)] bg-[var(--blue-2)] p-5">
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--blue)]">Decision received</div>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{status.summary}</p>
+    </section>
+  );
+}
+
+function ReadyConfirmation({ status }: { status: SetupStatus }) {
+  return (
+    <section className="rounded-md border border-[var(--sage)] bg-[var(--sage-2)] p-5">
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sage)]">Your app is ready</div>
+      <h1 className="mt-2 text-[24px] font-semibold leading-tight text-[var(--ink)]">FounderOS starter is connected</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{status.summary}</p>
+    </section>
+  );
+}
+
+function dashboardSetupHref(): string {
+  if (typeof window === "undefined") return "https://dashboard.afterauth.com/activation/connect-starter";
+  const dashboardOrigin = process.env.NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL
+    ?? (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+      ? "http://localhost:3003"
+      : "https://dashboard.afterauth.com");
+  const url = new URL("/activation/connect-starter", dashboardOrigin);
+  url.searchParams.set("starterOrigin", window.location.origin);
+  url.searchParams.set("returnTo", window.location.href);
+  return url.toString();
+}
 
 function LatestResult({
   message,

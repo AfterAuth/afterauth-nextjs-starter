@@ -18,6 +18,7 @@ test("missing runtime key blocks env without returning secret contents", () => {
   assert.equal(status.state, "needs_env");
   assert.equal(status.envPresent, false);
   assert.equal(status.steps.env.state, "blocked");
+  assert.equal(status.nextAction.kind, "open_dashboard_setup");
   assert.equal(JSON.stringify(status).includes("ak_test_"), false);
   assert.equal(JSON.stringify(status).includes("AFTERAUTH_API_KEY="), false);
 });
@@ -37,7 +38,7 @@ test("config error is distinct from ready-for-proof state", () => {
   assert.equal(status.steps.proof.state, "blocked");
 });
 
-test("missing activation config is an OK dashboard check and does not block proof", () => {
+test("missing activation config points to FounderOS install before proof", () => {
   const status = buildSetupStatus({
     envPresent: true,
     configResult: configResult({
@@ -47,14 +48,14 @@ test("missing activation config is an OK dashboard check and does not block proo
     }),
   });
 
-  assert.equal(status.state, "ready_for_proof");
+  assert.equal(status.state, "needs_dashboard_setup");
   assert.equal(status.configReady, false);
   assert.equal(status.configStatus, "missing");
-  assert.equal(status.steps.dashboard.state, "done");
-  assert.equal(status.steps.dashboard.label, "Dashboard config missing");
-  assert.equal(status.steps.proof.state, "pending");
-  assert.equal(status.steps.proof.label, "Ready for proof");
-  assert.match(status.summary, /fallback access copy/);
+  assert.equal(status.steps.dashboard.state, "blocked");
+  assert.equal(status.steps.dashboard.label, "FounderOS sample config missing");
+  assert.equal(status.steps.proof.state, "blocked");
+  assert.equal(status.nextAction.kind, "install_founderos_config");
+  assert.match(status.summary, /Install the FounderOS sample config/);
 });
 
 test("loaded config with no receipt is ready for proof, not complete", () => {
@@ -68,6 +69,7 @@ test("loaded config with no receipt is ready for proof, not complete", () => {
   assert.equal(status.receiptProof, false);
   assert.equal(status.completionProof, false);
   assert.equal(status.steps.proof.label, "Ready for proof");
+  assert.equal(status.nextAction.kind, "run_sample_action");
 });
 
 test("decision-only receipt stays incomplete", () => {
@@ -93,6 +95,7 @@ test("completion receipt marks setup complete and stores only non-secret proof s
 
   assert.equal(status.state, "complete");
   assert.equal(status.completionProof, true);
+  assert.equal(status.nextAction.kind, "review_proof");
   const proof = proofSummaryFromReceipt(receipt);
   assert.deepEqual(proof, {
     action: "research_annotation_api",

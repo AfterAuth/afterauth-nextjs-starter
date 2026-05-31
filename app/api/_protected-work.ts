@@ -49,7 +49,7 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
       return NextResponse.json(
         {
           ok: false,
-          setup: `AfterAuth returned ${configurationError}. Install the FounderOS Research starter and create an API key for the same environment as the active bindings.`,
+          setup: `AfterAuth returned ${configurationError}. Open dashboard setup, install or repair the FounderOS sample config for this Application, and use a test runtime key for the local starter.`,
           receipt,
           challenge: viewChallenge(challengeState, receipt),
         },

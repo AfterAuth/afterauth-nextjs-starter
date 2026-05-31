@@ -16,15 +16,47 @@ export async function GET(request: Request) {
   const envPresent = Boolean(process.env.AFTERAUTH_API_KEY);
   const configResult = await loadConfigResult({ action, environment, envPresent });
   const storedProof = proofForSelectedAction(await readSetupProof(), { action, environment });
-
-  return NextResponse.json({
-    ok: true,
-    setupStatus: buildSetupStatus({
-      envPresent,
-      configResult,
-      storedProof,
-    }),
+  const setupStatus = buildSetupStatus({
+    envPresent,
+    configResult,
+    storedProof,
   });
+
+  return withCors(request, NextResponse.json({
+    ok: true,
+    apiReachable: envPresent && configResult.status !== "configuration_error",
+    environment,
+    nextAction: setupStatus.nextAction.label,
+    setupStatus,
+  }));
+}
+
+export async function OPTIONS(request: Request) {
+  return withCors(request, new NextResponse(null, { status: 204 }));
+}
+
+function withCors(request: Request, response: NextResponse) {
+  const origin = request.headers.get("origin");
+  if (origin && allowedDashboardOrigins().has(normalizeOrigin(origin))) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    response.headers.set("Vary", "Origin");
+  }
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
+function allowedDashboardOrigins() {
+  return new Set([
+    "http://localhost:3003",
+    "https://dashboard.afterauth.com",
+    process.env.NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL,
+  ].filter((origin): origin is string => Boolean(origin)).map(normalizeOrigin));
+}
+
+function normalizeOrigin(origin: string) {
+  return origin.replace(/\/$/, "").toLowerCase();
 }
 
 function proofForSelectedAction(
@@ -87,4 +119,3 @@ async function loadConfigResult(input: {
     };
   }
 }
-

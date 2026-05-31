@@ -33,7 +33,20 @@ export type SetupStatus = {
     env: SetupStatusStep;
     proof: SetupStatusStep;
   };
+  nextAction: SetupNextAction;
   proof: SetupProofSummary | null;
+};
+
+export type SetupNextAction = {
+  kind:
+    | "open_dashboard_setup"
+    | "install_founderos_config"
+    | "run_sample_action"
+    | "finish_protected_work"
+    | "review_proof"
+    | "check_status";
+  label: string;
+  detail: string;
 };
 
 export type SetupStatusStep = {
@@ -52,7 +65,7 @@ export function buildSetupStatus(input: {
   const decisionProof = receiptHasDecisionProof(receipt) || Boolean(input.storedProof?.receiptId);
   const completionProof = receiptHasCompletionProof(receipt) || Boolean(input.storedProof?.completionEventType);
   const configReady = input.configResult.ok;
-  const proofReady = input.envPresent && (configReady || input.configResult.status === "missing");
+  const proofReady = input.envPresent && configReady;
   const proof = input.storedProof ?? proofSummaryFromReceipt(receipt);
 
   const envStep = envStatus(input.envPresent);
@@ -86,6 +99,7 @@ export function buildSetupStatus(input: {
       env: envStep,
       proof: proofStep,
     },
+    nextAction: nextActionForState(state, input.configResult),
     proof,
   };
 }
@@ -139,9 +153,9 @@ function dashboardStatus(input: {
 
   if (input.configResult.status === "missing") {
     return {
-      state: "done",
-      label: "Dashboard config missing",
-      detail: input.configResult.message,
+      state: "blocked",
+      label: "FounderOS sample config missing",
+      detail: "Install the FounderOS sample config for this Application so the starter can load protected actions, test bindings, and managed access copy.",
     };
   }
 
@@ -217,18 +231,71 @@ function summaryForState(state: SetupStatus["state"], configResult: ConfigLoadRe
     case "decision_only":
       return "Decision receipt found; completion evidence is still required.";
     case "ready_for_proof":
-      if (configResult.status === "missing") {
-        return "Server env is ready. Activation config is missing or disabled, so the starter is using fallback access copy; run a sample action to create receipt proof.";
-      }
       return "Dashboard config and server env are ready. Run a sample action to create receipt proof.";
     case "needs_env":
       return "Add the server-only runtime key handoff before setup can continue.";
     case "needs_dashboard_setup":
+      if (configResult.status === "missing") {
+        return "Server env is ready. Install the FounderOS sample config for this Application before running the first proof.";
+      }
       return configResult.message ?? "Dashboard setup is still required.";
     case "config_error":
       return configResult.message ?? "AfterAuth could not load setup status.";
     case "unknown":
     default:
       return "Setup status is unknown. Refresh after checking dashboard config and env.";
+  }
+}
+
+function nextActionForState(
+  state: SetupStatus["state"],
+  configResult: ConfigLoadResult,
+): SetupNextAction {
+  switch (state) {
+    case "needs_env":
+      return {
+        kind: "open_dashboard_setup",
+        label: "Open dashboard setup",
+        detail: "Create or select an Application, create a test runtime key, then copy the server-only `.env.local` handoff.",
+      };
+    case "needs_dashboard_setup":
+      if (configResult.status === "missing") {
+        return {
+          kind: "install_founderos_config",
+          label: "Install FounderOS sample config",
+          detail: "The local server key is present, but the dashboard-owned FounderOS protected actions, bindings, and activation config are missing.",
+        };
+      }
+      return {
+        kind: "open_dashboard_setup",
+        label: "Open dashboard setup",
+        detail: "Finish the dashboard-owned setup before running local proof.",
+      };
+    case "ready_for_proof":
+      return {
+        kind: "run_sample_action",
+        label: "Run the first protected action",
+        detail: "Create a decision receipt and completion event from the starter.",
+      };
+    case "decision_only":
+      return {
+        kind: "finish_protected_work",
+        label: "Finish protected work",
+        detail: "A decision exists; completion evidence is still required before setup is complete.",
+      };
+    case "complete":
+      return {
+        kind: "review_proof",
+        label: "Review ready proof",
+        detail: "Dashboard config, server env, decision receipt, and completion evidence are present.",
+      };
+    case "config_error":
+    case "unknown":
+    default:
+      return {
+        kind: "check_status",
+        label: "Check setup status",
+        detail: "Refresh after checking dashboard config and the local server environment.",
+      };
   }
 }
