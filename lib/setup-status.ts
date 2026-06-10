@@ -241,14 +241,14 @@ function summaryForState(state: SetupStatus["state"], configResult: ConfigLoadRe
     case "complete":
       return "Setup complete: dashboard config, server env, decision receipt, and completion evidence are present.";
     case "decision_only":
-      return "Decision receipt found; completion evidence is still required.";
+      return "AfterAuth approved the request, but the work has not reported completion yet. Finish the sample action to complete the proof.";
     case "ready_for_proof":
       return "Dashboard config and server env are ready. Run a sample action to create receipt proof.";
     case "needs_env":
-      return "Add the server-only runtime key handoff before setup can continue.";
+      return "Paste the .env.local handoff from the dashboard into the starter root, then restart the starter.";
     case "needs_dashboard_setup":
       if (configResult.status === "missing") {
-        return "Server env is ready. Install the FounderOS sample config for this Application before running the first proof.";
+        return "Your key works, but this Application has no FounderOS sample config yet. Install it from the dashboard, then return here.";
       }
       return configResult.message ?? "Dashboard setup is still required.";
     case "config_error":

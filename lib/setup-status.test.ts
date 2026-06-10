@@ -80,7 +80,7 @@ test("missing activation config points to FounderOS install before proof", () =>
   assert.equal(status.steps.dashboard.label, "FounderOS sample config missing");
   assert.equal(status.steps.proof.state, "blocked");
   assert.equal(status.nextAction.kind, "install_founderos_config");
-  assert.match(status.summary, /Install the FounderOS sample config/);
+  assert.match(status.summary, /no FounderOS sample config yet. Install it from the dashboard/);
 });
 
 test("loaded config with no receipt is ready for proof, not complete", () => {
@@ -237,4 +237,36 @@ test("current stored proof still completes setup and carries no historical line"
 
   assert.equal(status.state, "complete");
   assert.equal(status.historicalProof, null);
+});
+
+test("mixed state names both facts and the one next move", () => {
+  const status = buildSetupStatus({
+    envPresent: true,
+    configResult: configResult({
+      ok: false,
+      status: "missing",
+      message: "FounderOS sample config is not installed for this Application.",
+    }),
+  });
+
+  assert.equal(status.state, "needs_dashboard_setup");
+  assert.match(status.summary, /key works/i);
+  assert.match(status.summary, /install it from the dashboard/i);
+  assert.equal(status.nextAction.kind, "install_founderos_config");
+});
+
+test("every state yields one summary sentence and exactly one next action", () => {
+  const cases = [
+    buildSetupStatus({ envPresent: false, configResult: configResult({ ok: false, status: "setup_required", message: "Add AFTERAUTH_API_KEY to .env.local to load managed access config." }) }),
+    buildSetupStatus({ envPresent: true, configResult: configResult({ ok: false, status: "missing", message: "missing" }) }),
+    buildSetupStatus({ envPresent: true, configResult: configResult({ ok: false, status: "configuration_error", message: "AfterAuth returned a configuration error." }) }),
+    buildSetupStatus({ envPresent: true, configResult: readyConfig() }),
+    buildSetupStatus({ envPresent: true, configResult: readyConfig(), receipt: fakeReceipt({ completionEventType: null }) }),
+  ];
+
+  for (const status of cases) {
+    assert.ok(status.summary.trim().length > 0, `summary empty for ${status.state}`);
+    assert.ok(status.nextAction.label.trim().length > 0, `nextAction label empty for ${status.state}`);
+    assert.ok(status.nextAction.detail.trim().length > 0, `nextAction detail empty for ${status.state}`);
+  }
 });

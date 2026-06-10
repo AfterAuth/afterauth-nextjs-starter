@@ -476,10 +476,9 @@ function setupWidgetSteps(status: SetupStatus | null): SetupWidgetStepView[] {
 }
 
 function setupWidgetSummary(status: SetupStatus): string {
-  if (status.steps.env.state !== "done") return "Paste the server-only env handoff, then restart the starter.";
-  if (status.steps.dashboard.state !== "done") return "Connect dashboard config before running the sample app.";
-  if (status.steps.proof.state !== "done") return "Run one protected action to create receipt proof.";
-  return "Setup is complete. Your starter can run protected work.";
+  // Single source of truth: the state machine's one-sentence summary, so the
+  // widget can never contradict the banner or the API response.
+  return status.summary;
 }
 
 type SetupWidgetNoticeView = {
