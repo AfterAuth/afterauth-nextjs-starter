@@ -113,6 +113,7 @@ export function FounderOSResearchApp() {
       envPresent: serverSetupStatus.envPresent,
       configResult,
       storedProof: serverSetupStatus.proof,
+      historicalProof: serverSetupStatus.historicalProof,
       receipt,
     });
   }, [configResult, receipt, serverSetupStatus]);
@@ -377,6 +378,10 @@ function FocusedSetupSurface({
             ))}
           </ol>
 
+          {status?.historicalProof ? (
+            <p className="mt-3 text-[11px] leading-5 text-white/45">{historicalProofNote(status.historicalProof)}</p>
+          ) : null}
+
           <a
             href={guidedSetupHref}
             className="mt-4 flex min-h-10 w-full items-center justify-center rounded-md bg-[#4d6bff] px-3 text-center text-[13px] font-bold text-white no-underline shadow-[0_10px_24px_rgba(77,107,255,0.32)] hover:bg-[#6780ff]"
@@ -404,11 +409,22 @@ function ReadyForProofBanner({
       <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--sage)]">Ready for proof</div>
       <h1 className="mt-2 text-[24px] font-semibold leading-tight text-[var(--ink)]">Run one FounderOS sample action</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{status.summary}</p>
+      {status.historicalProof ? (
+        <p className="mt-2 max-w-2xl text-[12px] leading-5 text-[var(--muted)]">{historicalProofNote(status.historicalProof)}</p>
+      ) : null}
       <a href={guidedSetupHref} className="mt-4 inline-flex min-h-9 items-center rounded-sm border border-[var(--line-strong)] bg-[var(--paper)] px-3 text-[13px] font-semibold text-[var(--ink)] no-underline">
         Reopen dashboard setup
       </a>
     </section>
   );
+}
+
+function historicalProofNote(proof: NonNullable<SetupStatus["historicalProof"]>): string {
+  const when = new Date(proof.completedAt);
+  const datePart = Number.isNaN(when.getTime())
+    ? ""
+    : `, ${when.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  return `Found proof from a previous key (receipt ${proof.receiptId}${datePart}). Run a fresh action to verify this key.`;
 }
 
 type SetupWidgetStepView = {

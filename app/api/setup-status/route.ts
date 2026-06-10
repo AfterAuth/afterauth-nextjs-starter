@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { ConfigLoadResult } from "@/lib/activation-config";
 import { afterAuthClient } from "@/lib/afterauth";
 import { afterAuthStatus, configErrorDetail, configErrorMessage } from "@/lib/config-error";
-import { readSetupProof } from "@/lib/proof-store";
+import { classifyStoredProof, computeKeyFingerprint, readSetupProof } from "@/lib/proof-store";
 import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 import { buildSetupStatus } from "@/lib/setup-status";
 
@@ -16,11 +16,13 @@ export async function GET(request: Request) {
   const environment = url.searchParams.get("environment") === "live" ? "live" : DEFAULT_ENVIRONMENT;
   const runtimeEnv = getAfterAuthRuntimeEnvStatus();
   const configResult = await loadConfigResult({ action, environment, runtimeEnv });
-  const storedProof = proofForSelectedAction(await readSetupProof(), { action, environment });
+  const proofOnDisk = proofForSelectedAction(await readSetupProof(), { action, environment });
+  const proofClass = classifyStoredProof(proofOnDisk, computeKeyFingerprint(process.env.AFTERAUTH_API_KEY));
   const setupStatus = buildSetupStatus({
     envPresent: runtimeEnv.present,
     configResult,
-    storedProof,
+    storedProof: proofClass === "current" ? proofOnDisk : null,
+    historicalProof: proofClass === "historical" ? proofOnDisk : null,
   });
 
   return withCors(request, NextResponse.json({

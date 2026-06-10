@@ -198,3 +198,43 @@ function fakeReceipt(overrides: Partial<DecisionReceipt> = {}): DecisionReceipt 
     ...overrides,
   };
 }
+
+test("historical proof is displayed but never credited toward status", () => {
+  const historical = {
+    action: "research_annotation_api",
+    receiptId: "dec_previous_key",
+    requestId: "req_previous_key",
+    environment: "test",
+    completionEventType: "research_annotation_api_completed",
+    completedAt: "2026-06-01T10:00:00.000Z",
+  };
+  const status = buildSetupStatus({
+    envPresent: true,
+    configResult: readyConfig(),
+    historicalProof: historical,
+  });
+
+  assert.equal(status.state, "ready_for_proof");
+  assert.equal(status.receiptProof, false);
+  assert.equal(status.completionProof, false);
+  assert.equal(status.proof, null);
+  assert.deepEqual(status.historicalProof, historical);
+});
+
+test("current stored proof still completes setup and carries no historical line", () => {
+  const status = buildSetupStatus({
+    envPresent: true,
+    configResult: readyConfig(),
+    storedProof: {
+      action: "research_annotation_api",
+      receiptId: "dec_current",
+      requestId: "req_current",
+      environment: "test",
+      completionEventType: "research_annotation_api_completed",
+      completedAt: "2026-06-09T10:00:00.000Z",
+    },
+  });
+
+  assert.equal(status.state, "complete");
+  assert.equal(status.historicalProof, null);
+});

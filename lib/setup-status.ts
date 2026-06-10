@@ -35,6 +35,11 @@ export type SetupStatus = {
   };
   nextAction: SetupNextAction;
   proof: SetupProofSummary | null;
+  /**
+   * Proof earned by a previous runtime key. Displayed as a muted historical
+   * line; never credited toward receiptProof/completionProof or state.
+   */
+  historicalProof: SetupProofSummary | null;
 };
 
 export type SetupNextAction = {
@@ -60,6 +65,7 @@ export function buildSetupStatus(input: {
   configResult: ConfigLoadResult;
   receipt?: DecisionReceipt | null;
   storedProof?: SetupProofSummary | null;
+  historicalProof?: SetupProofSummary | null;
 }): SetupStatus {
   const receipt = input.receipt ?? null;
   const decisionProof = receiptHasDecisionProof(receipt) || Boolean(input.storedProof?.receiptId);
@@ -106,6 +112,7 @@ export function buildSetupStatus(input: {
     },
     nextAction: nextActionForState(state, input.configResult),
     proof,
+    historicalProof: input.historicalProof ?? null,
   };
 }
 

@@ -9,7 +9,7 @@ import { protectedWorkByKey } from "@/lib/afterauth/protected-work";
 import { readTrustState, trustSignals } from "@/lib/trust-state";
 import { completeChallenge, viewChallenge } from "@/lib/challenge";
 import { readChallengeState, writeChallengeState } from "@/lib/challenge-store";
-import { writeSetupProof } from "@/lib/proof-store";
+import { computeKeyFingerprint, writeSetupProof } from "@/lib/proof-store";
 import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 import { proofSummaryFromReceipt } from "@/lib/setup-status";
 
@@ -96,7 +96,11 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
     });
 
     const proof = proofSummaryFromReceipt(receipt);
-    if (proof) await writeSetupProof(proof);
+    if (proof) {
+      await writeSetupProof(proof, {
+        keyFingerprint: computeKeyFingerprint(process.env.AFTERAUTH_API_KEY),
+      });
+    }
 
     const completedChallengeState = completeChallenge(challengeState, receipt);
     await writeChallengeState(completedChallengeState);
