@@ -23,6 +23,31 @@ test("missing runtime key blocks env without returning secret contents", () => {
   assert.equal(JSON.stringify(status).includes("AFTERAUTH_API_KEY="), false);
 });
 
+test("missing runtime key overrides stale stored proof", () => {
+  const status = buildSetupStatus({
+    envPresent: false,
+    configResult: configResult({
+      ok: false,
+      status: "setup_required",
+      message: "Add AFTERAUTH_API_KEY to .env.local to load managed access config.",
+    }),
+    storedProof: {
+      action: "research_annotation_api",
+      receiptId: "dec_old",
+      requestId: "req_old",
+      environment: "test",
+      completionEventType: "research_annotation_api_completed",
+      completedAt: "2026-05-30T12:00:00.000Z",
+    },
+  });
+
+  assert.equal(status.state, "needs_env");
+  assert.equal(status.completionProof, true);
+  assert.equal(status.steps.env.state, "blocked");
+  assert.equal(status.steps.proof.state, "blocked");
+  assert.equal(status.nextAction.kind, "open_dashboard_setup");
+});
+
 test("config error is distinct from ready-for-proof state", () => {
   const status = buildSetupStatus({
     envPresent: true,

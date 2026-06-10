@@ -68,7 +68,12 @@ export function buildSetupStatus(input: {
   const proofReady = input.envPresent && configReady;
   const proof = input.storedProof ?? proofSummaryFromReceipt(receipt);
 
-  const envStep = envStatus(input.envPresent);
+  const envStep = envStatus({
+    envPresent: input.envPresent,
+    detail: !input.envPresent && input.configResult.status === "setup_required"
+      ? input.configResult.message
+      : undefined,
+  });
   const dashboardStep = dashboardStatus({ configResult: input.configResult, envPresent: input.envPresent });
   const proofStep = proofStatus({
     proofReady,
@@ -117,8 +122,8 @@ export function proofSummaryFromReceipt(receipt: DecisionReceipt | null): SetupP
   };
 }
 
-function envStatus(envPresent: boolean): SetupStatusStep {
-  return envPresent
+function envStatus(input: { envPresent: boolean; detail?: string | null }): SetupStatusStep {
+  return input.envPresent
     ? {
         state: "done",
         label: "Server env present",
@@ -127,7 +132,7 @@ function envStatus(envPresent: boolean): SetupStatusStep {
     : {
         state: "blocked",
         label: "Server env missing",
-        detail: "Paste the dashboard `.env.local` handoff into the app root before loading config or running work.",
+        detail: input.detail ?? "Paste the dashboard `.env.local` handoff into the app root before loading config or running work.",
       };
 }
 
@@ -173,6 +178,14 @@ function proofStatus(input: {
   receipt: DecisionReceipt | null;
   storedProof: SetupProofSummary | null;
 }): SetupStatusStep {
+  if (!input.proofReady) {
+    return {
+      state: "blocked",
+      label: "Proof blocked",
+      detail: "Load dashboard config and server env before creating receipt proof.",
+    };
+  }
+
   if (input.completionProof) {
     const receiptId = input.storedProof?.receiptId ?? input.receipt?.id;
     return {
@@ -192,18 +205,10 @@ function proofStatus(input: {
     };
   }
 
-  if (input.proofReady) {
-    return {
-      state: "pending",
-      label: "Ready for proof",
-      detail: "Run either sample protected action to create the first decision and completion receipt.",
-    };
-  }
-
   return {
-    state: "blocked",
-    label: "Proof blocked",
-    detail: "Load dashboard config and server env before creating receipt proof.",
+    state: "pending",
+    label: "Ready for proof",
+    detail: "Run either sample protected action to create the first decision and completion receipt.",
   };
 }
 
@@ -215,12 +220,12 @@ function overallState(input: {
   decisionProof: boolean;
   completionProof: boolean;
 }): SetupStatus["state"] {
-  if (input.completionProof) return "complete";
-  if (input.decisionProof) return "decision_only";
   if (!input.envPresent) return "needs_env";
-  if (input.proofReady) return "ready_for_proof";
   if (input.configStatus === "configuration_error") return "config_error";
   if (input.configStatus === "missing" || input.configStatus === "setup_required") return "needs_dashboard_setup";
+  if (input.completionProof) return "complete";
+  if (input.decisionProof) return "decision_only";
+  if (input.proofReady) return "ready_for_proof";
   return "unknown";
 }
 

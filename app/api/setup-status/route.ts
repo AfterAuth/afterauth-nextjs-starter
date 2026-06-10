@@ -4,6 +4,7 @@ import type { ConfigLoadResult } from "@/lib/activation-config";
 import { afterAuthClient } from "@/lib/afterauth";
 import { afterAuthStatus, configErrorDetail, configErrorMessage } from "@/lib/config-error";
 import { readSetupProof } from "@/lib/proof-store";
+import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 import { buildSetupStatus } from "@/lib/setup-status";
 
 const DEFAULT_ACTION = "research_annotation_api";
@@ -13,18 +14,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action") ?? DEFAULT_ACTION;
   const environment = url.searchParams.get("environment") === "live" ? "live" : DEFAULT_ENVIRONMENT;
-  const envPresent = Boolean(process.env.AFTERAUTH_API_KEY);
-  const configResult = await loadConfigResult({ action, environment, envPresent });
+  const runtimeEnv = getAfterAuthRuntimeEnvStatus();
+  const configResult = await loadConfigResult({ action, environment, runtimeEnv });
   const storedProof = proofForSelectedAction(await readSetupProof(), { action, environment });
   const setupStatus = buildSetupStatus({
-    envPresent,
+    envPresent: runtimeEnv.present,
     configResult,
     storedProof,
   });
 
   return withCors(request, NextResponse.json({
     ok: true,
-    apiReachable: envPresent && configResult.status !== "configuration_error",
+    apiReachable: runtimeEnv.present && configResult.status !== "configuration_error",
     environment,
     nextAction: setupStatus.nextAction.label,
     setupStatus,
@@ -72,15 +73,15 @@ function proofForSelectedAction(
 async function loadConfigResult(input: {
   action: string;
   environment: "test" | "live";
-  envPresent: boolean;
+  runtimeEnv: ReturnType<typeof getAfterAuthRuntimeEnvStatus>;
 }): Promise<ConfigLoadResult> {
-  if (!input.envPresent) {
+  if (!input.runtimeEnv.present) {
     return {
       ok: false,
       status: "setup_required",
       environment: input.environment,
       activationConfig: null,
-      message: "Add AFTERAUTH_API_KEY to .env.local to load managed access config.",
+      message: input.runtimeEnv.message,
     };
   }
 

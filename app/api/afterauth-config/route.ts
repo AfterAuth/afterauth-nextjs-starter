@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { ConfigLoadResult } from "@/lib/activation-config";
 import { afterAuthClient } from "@/lib/afterauth";
 import { afterAuthStatus, configErrorDetail, configErrorMessage } from "@/lib/config-error";
+import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 
 const DEFAULT_ACTION = "research_annotation_api";
 const DEFAULT_ENVIRONMENT = "test";
@@ -11,7 +12,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action") ?? DEFAULT_ACTION;
   const environment = url.searchParams.get("environment") === "live" ? "live" : DEFAULT_ENVIRONMENT;
+  const runtimeEnv = getAfterAuthRuntimeEnvStatus();
   let afterauth;
+
+  if (!runtimeEnv.present) {
+    return NextResponse.json({
+      ok: false,
+      status: "setup_required",
+      environment,
+      activationConfig: null,
+      message: runtimeEnv.message,
+    } satisfies ConfigLoadResult);
+  }
 
   try {
     afterauth = afterAuthClient();
@@ -21,7 +33,7 @@ export async function GET(request: Request) {
       status: "setup_required",
       environment,
       activationConfig: null,
-      message: "Add AFTERAUTH_API_KEY to .env.local to load managed access config.",
+      message: runtimeEnv.message,
     } satisfies ConfigLoadResult);
   }
 

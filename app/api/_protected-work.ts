@@ -10,11 +10,23 @@ import { readTrustState, trustSignals } from "@/lib/trust-state";
 import { completeChallenge, viewChallenge } from "@/lib/challenge";
 import { readChallengeState, writeChallengeState } from "@/lib/challenge-store";
 import { writeSetupProof } from "@/lib/proof-store";
+import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 import { proofSummaryFromReceipt } from "@/lib/setup-status";
 
 export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
   const work = protectedWorkByKey(workKey);
+  const runtimeEnv = getAfterAuthRuntimeEnvStatus();
   let afterauth;
+
+  if (!runtimeEnv.present) {
+    return NextResponse.json(
+      {
+        ok: false,
+        setup: runtimeEnv.message,
+      },
+      { status: 500 },
+    );
+  }
 
   try {
     afterauth = afterAuthClient();
@@ -22,7 +34,7 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
     return NextResponse.json(
       {
         ok: false,
-        setup: "Add AFTERAUTH_API_KEY to .env.local. Use a test key from the FounderOS Research dashboard workspace.",
+        setup: runtimeEnv.message,
       },
       { status: 500 },
     );
