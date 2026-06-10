@@ -46,10 +46,9 @@ The SDK is already included. Do not install `@afterauth/sdk` again for this prew
 
 ### 2. Open guided dashboard setup
 
-Open the dashboard setup loop:
+Open the dashboard setup loop at the hosted dashboard: [dashboard.afterauth.com/activation/connect-starter](https://dashboard.afterauth.com/activation/connect-starter). Every dashboard button in the starter targets the hosted dashboard by default.
 
-- Hosted dashboard: [dashboard.afterauth.com/activation/connect-starter](https://dashboard.afterauth.com/activation/connect-starter)
-- Local dogfood dashboard: [localhost:3003/activation/connect-starter](http://localhost:3003/activation/connect-starter)
+**Contributors only — local dashboard:** if you are developing the AfterAuth dashboard itself, set `NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL=http://localhost:3003` in this starter's `.env.local` (restart the starter) and run the dashboard from the afterauth repo (`apps/dashboard`). When that origin is set but unreachable, the starter shows recovery guidance instead of a dead tab. Remove the variable to return to hosted behavior.
 
 Use the current workspace as the **Application**. The dashboard owns Application setup: protected actions, rulesets, test bindings, runtime keys, activation configs, and receipt inspection.
 

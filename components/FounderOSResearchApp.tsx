@@ -13,6 +13,7 @@ import type { ConfigLoadResult, ManagedActivationConfig, ManagedMilestone } from
 import { mergedConfigForAction, milestoneIsComplete } from "@/lib/activation-config";
 import type { ChallengeView } from "@/lib/challenge";
 import type { DecisionReceipt as DecisionReceiptData } from "@/lib/decision";
+import { buildDashboardSetupUrl, localDashboardGuidance, resolveDashboardOrigin } from "@/lib/dashboard-origin";
 import { buildSetupStatus, type SetupStatus } from "@/lib/setup-status";
 
 
@@ -96,6 +97,22 @@ export function FounderOSResearchApp() {
     [activationConfig],
   );
   const guidedSetupHref = useClientSnapshot(dashboardSetupHref, DASHBOARD_SETUP_FALLBACK_HREF);
+  const [originWarning, setOriginWarning] = useState<string | null>(null);
+
+  useEffect(() => {
+    const resolution = resolveDashboardOrigin(process.env.NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL);
+    if (!resolution.explicit) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 2500);
+    fetch(resolution.origin, { mode: "no-cors", signal: controller.signal })
+      .then(() => setOriginWarning(null))
+      .catch(() => setOriginWarning(localDashboardGuidance(resolution.origin)))
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, []);
   const githubConnectedFromCookie = useClientSnapshot(() => cookieIsSet("founderos_github_connected"), false);
   const phoneVerifiedFromCookie = useClientSnapshot(() => cookieIsSet("founderos_phone_verified"), false);
   const githubConnected = githubConnectedOverride || githubConnectedFromCookie;
@@ -232,6 +249,7 @@ export function FounderOSResearchApp() {
         status={setupStatus}
         guidedSetupHref={guidedSetupHref}
         configMessage={configMessage}
+        originWarning={originWarning}
       />
     );
   }
@@ -331,13 +349,15 @@ function FirstRunSetupScreen({
   status,
   guidedSetupHref,
   configMessage,
+  originWarning,
 }: {
   status: SetupStatus;
   guidedSetupHref: string;
   configMessage: string;
+  originWarning?: string | null;
 }) {
   return (
-    <FocusedSetupSurface status={status} guidedSetupHref={guidedSetupHref} configMessage={configMessage} />
+    <FocusedSetupSurface status={status} guidedSetupHref={guidedSetupHref} configMessage={configMessage} originWarning={originWarning} />
   );
 }
 
@@ -345,10 +365,12 @@ function FocusedSetupSurface({
   status,
   guidedSetupHref,
   configMessage,
+  originWarning,
 }: {
   status: SetupStatus | null;
   guidedSetupHref: string;
   configMessage: string;
+  originWarning?: string | null;
 }) {
   const steps = setupWidgetSteps(status);
   const nextAction = status?.nextAction.label ?? "Open dashboard setup";
@@ -380,6 +402,10 @@ function FocusedSetupSurface({
 
           {status?.historicalProof ? (
             <p className="mt-3 text-[11px] leading-5 text-white/45">{historicalProofNote(status.historicalProof)}</p>
+          ) : null}
+
+          {originWarning ? (
+            <p className="mt-3 rounded-sm border border-amber-400/40 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-5 text-amber-200">{originWarning}</p>
           ) : null}
 
           <a
@@ -628,14 +654,12 @@ function ReadyConfirmation({ status }: { status: SetupStatus }) {
 
 function dashboardSetupHref(): string {
   if (typeof window === "undefined") return DASHBOARD_SETUP_FALLBACK_HREF;
-  const dashboardOrigin = process.env.NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL
-    ?? (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-      ? "http://localhost:3003"
-      : new URL(DASHBOARD_SETUP_FALLBACK_HREF).origin);
-  const url = new URL("/activation/connect-starter", dashboardOrigin);
-  url.searchParams.set("starterOrigin", window.location.origin);
-  url.searchParams.set("returnTo", window.location.href);
-  return url.toString();
+  const resolution = resolveDashboardOrigin(process.env.NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL);
+  return buildDashboardSetupUrl({
+    dashboardOrigin: resolution.origin,
+    starterOrigin: window.location.origin,
+    returnTo: window.location.href,
+  });
 }
 
 function LatestResult({
