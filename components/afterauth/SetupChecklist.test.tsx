@@ -37,6 +37,7 @@ test("setup checklist renders live inferred states without manual checkboxes", (
   assert.match(markup, /Dashboard config loaded/);
   assert.match(markup, /Server env present/);
   assert.match(markup, /Ready for proof/);
+  assert.match(markup, /Run the first protected action/);
   assert.doesNotMatch(markup, /type="checkbox"/);
   assert.doesNotMatch(markup, /ak_test_/);
 });

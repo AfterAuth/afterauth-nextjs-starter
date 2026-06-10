@@ -23,6 +23,12 @@ export function SetupChecklist({ status }: { status: SetupStatus | null }) {
           Latest non-secret proof: {status.proof.action} / {status.proof.receiptId} / {status.proof.completionEventType}
         </div>
       ) : null}
+      {status?.nextAction ? (
+        <div className="mt-4 rounded border border-[var(--blue)] bg-[var(--blue-2)] p-3 text-[12px] leading-5 text-[var(--ink)]">
+          <strong>{status.nextAction.label}</strong>
+          <span className="mt-1 block text-[var(--muted)]">{status.nextAction.detail}</span>
+        </div>
+      ) : null}
     </section>
   );
 }

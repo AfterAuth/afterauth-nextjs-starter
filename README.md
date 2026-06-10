@@ -14,7 +14,7 @@
 
 ## Introduction
 
-This starter proves the AfterAuth runtime loop on a real FounderOS Research workspace. Two sample protected actions, server-only key boundary, live setup status, and decision receipts that show exactly which rule let work run.
+This starter proves the AfterAuth runtime loop on a real FounderOS Research Application. Two sample protected actions, server-only key boundary, guided dashboard setup, live setup status, and decision receipts that show exactly which rule let work run.
 
 **What this starter demonstrates:**
 
@@ -31,41 +31,50 @@ Protected actions, rulesets, bindings, runtime keys, activation configs, workspa
 
 ## Quickstart
 
-### 1. Clone
+### 1. Clone the starter
 
 ```bash
 git clone https://github.com/AfterAuth/afterauth-nextjs-starter.git
 cd afterauth-nextjs-starter
 npm install
+npm run dev
 ```
 
 Or use the **Use this template** button on GitHub.
 
-### 2. Configure the dashboard
+The SDK is already included. Do not install `@afterauth/sdk` again for this prewired path.
 
-1. In the [AfterAuth dashboard](https://afterauth.com), install the **FounderOS Research** starter in a workspace.
-2. In **Settings**, create a `test` runtime API key for that workspace.
+### 2. Open guided dashboard setup
 
-### 3. Set the server-only key
+Open the dashboard setup loop at the hosted dashboard: [dashboard.afterauth.com/activation/connect-starter](https://dashboard.afterauth.com/activation/connect-starter). Every dashboard button in the starter targets the hosted dashboard by default.
+
+**Contributors only — local dashboard:** if you are developing the AfterAuth dashboard itself, set `NEXT_PUBLIC_AFTERAUTH_DASHBOARD_URL=http://localhost:3003` in this starter's `.env.local` (restart the starter) and run the dashboard from the afterauth repo (`apps/dashboard`). When that origin is set but unreachable, the starter shows recovery guidance instead of a dead tab. Remove the variable to return to hosted behavior.
+
+Use the current workspace as the **Application**. The dashboard owns Application setup: protected actions, rulesets, test bindings, runtime keys, activation configs, and receipt inspection.
+
+### 3. Create a test key and copy env
 
 ```bash
 cp .env.local.example .env.local
 ```
 
-Paste the key into `.env.local`:
+In guided setup, create or select a `test` runtime key. Copy or download the `.env.local` handoff, paste it into this repo root, and restart the local server.
 
 ```env
+AFTERAUTH_API_URL=https://api.afterauth.com
 AFTERAUTH_API_KEY=<paste test key from AfterAuth Settings>
 ```
 
 > **Do not** print the key in prompts, screenshots, commits, or browser code.
 > Do not create `NEXT_PUBLIC_AFTERAUTH_API_KEY`.
 
-### 4. Run
+### 4. Install FounderOS sample config
 
-```bash
-npm run dev
-```
+Use guided setup to install or repair the **FounderOS Research** sample config for this Application. That creates or confirms the two sample protected actions, test bindings, access rules, and activation configs.
+
+If the starter says `FounderOS sample config missing`, this is the fix.
+
+### 5. Run the first proof
 
 Open [http://localhost:3000](http://localhost:3000). Run a protected action. Inspect the receipt here and in the dashboard.
 

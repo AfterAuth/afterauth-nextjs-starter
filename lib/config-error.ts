@@ -5,7 +5,7 @@
 
 export function configErrorMessage(status: number): string {
   if (status === 403) return "Runtime key and requested environment do not match.";
-  if (status === 404) return "Activation config is missing or disabled for this action.";
+  if (status === 404) return "FounderOS sample config is missing for this Application. Install or repair it from dashboard setup.";
   if (status === 429) return "Activation config reads are rate limited. Try again shortly.";
   return "AfterAuth could not load the activation config.";
 }

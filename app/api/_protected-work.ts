@@ -9,12 +9,24 @@ import { protectedWorkByKey } from "@/lib/afterauth/protected-work";
 import { readTrustState, trustSignals } from "@/lib/trust-state";
 import { completeChallenge, viewChallenge } from "@/lib/challenge";
 import { readChallengeState, writeChallengeState } from "@/lib/challenge-store";
-import { writeSetupProof } from "@/lib/proof-store";
+import { computeKeyFingerprint, writeSetupProof } from "@/lib/proof-store";
+import { getAfterAuthRuntimeEnvStatus } from "@/lib/runtime-env";
 import { proofSummaryFromReceipt } from "@/lib/setup-status";
 
 export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
   const work = protectedWorkByKey(workKey);
+  const runtimeEnv = getAfterAuthRuntimeEnvStatus();
   let afterauth;
+
+  if (!runtimeEnv.present) {
+    return NextResponse.json(
+      {
+        ok: false,
+        setup: runtimeEnv.message,
+      },
+      { status: 500 },
+    );
+  }
 
   try {
     afterauth = afterAuthClient();
@@ -22,7 +34,7 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
     return NextResponse.json(
       {
         ok: false,
-        setup: "Add AFTERAUTH_API_KEY to .env.local. Use a test key from the FounderOS Research dashboard workspace.",
+        setup: runtimeEnv.message,
       },
       { status: 500 },
     );
@@ -49,7 +61,7 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
       return NextResponse.json(
         {
           ok: false,
-          setup: `AfterAuth returned ${configurationError}. Install the FounderOS Research starter and create an API key for the same environment as the active bindings.`,
+          setup: `AfterAuth returned ${configurationError}. Open dashboard setup, install or repair the FounderOS sample config for this Application, and use a test runtime key for the local starter.`,
           receipt,
           challenge: viewChallenge(challengeState, receipt),
         },
@@ -84,7 +96,11 @@ export async function runAfterAuthProtectedWork(workKey: ProtectedWorkKey) {
     });
 
     const proof = proofSummaryFromReceipt(receipt);
-    if (proof) await writeSetupProof(proof);
+    if (proof) {
+      await writeSetupProof(proof, {
+        keyFingerprint: computeKeyFingerprint(process.env.AFTERAUTH_API_KEY),
+      });
+    }
 
     const completedChallengeState = completeChallenge(challengeState, receipt);
     await writeChallengeState(completedChallengeState);
